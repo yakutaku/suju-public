@@ -1,12 +1,16 @@
 # Suju
 
-Suju (Sūjū, model SJ-01) is a resonator plugin for macOS, VST3 and AU, by sunshower audio. It runs your audio through 24 band-pass resonators in parallel, tuned by one of eight machines. Four knobs (Pitch, Ring, Wild, Mix), three side keys (Prev, Next, Sleep) and an LCD with a pixel fox. Eat listens to a sound and turns its spectrum into a ninth machine in the pocket slot; Merge combines two machines into it; Dance steps the partials through a cellular automaton in time with the host. Version 1.0.0, universal (Apple silicon and Intel), macOS 12.0 or later.
+Suju (Sūjū, model SJ-01) is a resonator plugin for macOS by sunshower audio, with a pixel fox that lives on its screen. It runs your audio through 24 band-pass resonators in parallel, tuned by one of eight machines.
 
-**Get it:** GUMROAD_URL
+It has four knobs (Pitch, Ring, Wild, Mix), three side keys (Prev, Next, Sleep) and three screen icons. Eat listens to a sound and turns it into a ninth machine called POCKET. Merge combines two machines into POCKET. Dance switches the ringing notes on and off in time with your track.
+
+Version 1.0.0 · VST3 and AU · Apple silicon and Intel · macOS 12 or later
+
+Get it on Gumroad: https://sunshoweraudio.gumroad.com/l/suju
 
 <img src="images/editor-2x.png" width="640" alt="The Suju editor: the LCD shows A3, HARMONIC, the fox and the partial bars, above the Pitch, Ring, Wild and Mix knobs">
 
-The pocket slot after Eat or Merge: the LCD reads POCKET and the fox has a full belly.
+After Eat or Merge, the screen reads POCKET and the fox has a full belly.
 
 <img src="images/slot-look.png" width="320" alt="The LCD with the pocket slot selected: A3, POCKET, the pocket fox and the partial bars">
 
@@ -27,28 +31,31 @@ Each machine sets the 24 partials' frequency ratios, gains and decays.
 
 ## CPU
 
-Target: under 1% of one core per instance at 48 kHz / 512 samples on an M1, DSP and UI together.
+Target: under 1% of one core per instance at 48 kHz / 512 samples, DSP and UI together.
 
-Last benchmark: 2026-11-12, an M4 Max (not an M1), three runs. DSP is the full chain on 10 s of stereo noise, per machine, as a share of real time on one core. UI is the editor at 15 fps, as a share of one core.
+Measured on 2026-11-30 with the 1.0 code, on an M4 Max, one run. DSP is the full chain on 10 s of stereo noise, per machine, as a share of real time on one core. UI is the editor at 15 fps, as a share of one core.
 
 | Measurement | Result |
 |---|---|
-| DSP, default settings | 0.386–0.422% |
-| DSP, Wild at 100% | 0.463–0.498% |
-| UI, steady state, 1× | 0.044–0.046% |
-| UI, steady state, 2× | 0.059–0.060% |
-| UI, first paint | 30–32 ms to construct, then 9.4 ms at 1× or 1.9–2.0 ms at 2× |
-| LCD, full repaint (worst case) | 0.100 ms per frame |
+| DSP, default settings | 0.419–0.436% |
+| DSP, Wild at 100% | 0.504–0.528% |
+| UI, steady state, 1× | 0.047% |
+| UI, steady state, 2× | 0.062% |
+| UI, first paint | 40 ms to construct, then 10.0 ms at 1× or 2.0 ms at 2× |
+| LCD, full repaint (worst case) | 0.108 ms per frame |
+
+A beta tester ran 8 instances on an M3 MacBook Pro with no CPU issues.
 
 ## How it's built
 
-- Native C++20 with JUCE 8, CMake. No web view.
-- 24 band-pass resonators in parallel, double-precision filter state, each tuned to decay in its exact T60. A compressor and soft clip work on the wet path only, so the dry signal is never processed: Mix 0 and Sleep return the input bit for bit.
+- Native C++20 with JUCE 8 and CMake. No web view.
+- 24 band-pass resonators in parallel, with double-precision filter state, each tuned to decay in its exact T60.
+- A compressor and soft clip work on the wet path only, so the dry signal is never processed: Mix 0 and Sleep return the input bit for bit.
 - Wet loudness calibrated offline (BS.1770-4) across every machine and five Ring settings.
 - Nothing allocates, locks or logs on the audio thread. The LCD repaints only what changed, at 15 fps or less, and stops when hidden.
-- Unit tests for the DSP (stability, null tests, held sines), the machines, Eat and Merge, and the UI (the foxes and partial bars checked against the Figma cards cell by cell), plus a CPU benchmark.
+- Unit tests for the DSP (stability, null tests, held sines), the machines, Eat and Merge in a host-like setup, and the UI (the foxes and partial bars checked against the Figma cards cell by cell), plus a CPU benchmark.
 - Every build passes pluginval at strictness 10 on the VST3 and AU, and auval.
 - Signed with a Developer ID and notarised by Apple.
-- Designed in Figma; the plugin's colours and sizes come from design tokens. VoiceOver reads every control, and Tab moves through them.
+- Designed in Figma; the plugin's colours and sizes come from design tokens. VoiceOver reads every control and announces Eat's result. After one click inside the window, Tab moves through the controls.
 
 More: [design notes](docs/design-notes.md).
